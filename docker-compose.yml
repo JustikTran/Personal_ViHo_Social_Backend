@@ -1,0 +1,51 @@
+﻿networks:
+  backend:
+  
+volumes:
+  vh_ppadmin:
+  vh_database:  
+
+services:
+  vihobackend:
+    container_name: Vi_Ho_backend
+    image: ${DOCKER_REGISTRY-}vihobackend
+    restart: always
+    ports:
+      - "8000:8080"
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks:
+      - backend
+    depends_on:
+      - vihodb
+
+  vihopgadmin:
+    container_name: Vi_Ho_pgadmin
+    image: dpage/pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@ecommerce.store}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - vh_ppadmin:/var/lib/pgadmin
+    ports:
+      - "${PGADMIN_PORT:-5050}:80"
+    networks:
+      - backend
+    restart: unless-stopped
+
+  vihodb:
+    container_name: Vi_Ho_database
+    image: postgres:17
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    networks:
+      - backend
+    environment:
+      - POSTGRES_DB=vihodb
+      - POSTGRES_USER=admin
+      - POSTGRES_PASSWORD=admin@123
+    volumes:
+      - vh_database:/var/lib/postgresql/data
